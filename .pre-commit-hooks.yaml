@@ -1,0 +1,8 @@
+- id: paper-numbers
+  name: paper-numbers
+  description: Check LaTeX sources for numbers whose result file changed and for hand-typed copies of recorded numbers.
+  entry: paper-numbers check
+  language: python
+  pass_filenames: false
+  always_run: true
+  args: ["."]

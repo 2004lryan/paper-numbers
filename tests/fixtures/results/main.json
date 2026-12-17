@@ -1,0 +1,5 @@
+{
+  "metrics": {"rmsep": 0.41234, "r2": 0.9387, "accuracy": 0.8765},
+  "n_train": 120,
+  "folds": [{"rmsep": 0.452}, {"rmsep": 0.391}]
+}

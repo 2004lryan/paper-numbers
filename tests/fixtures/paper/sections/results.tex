@@ -1,0 +1,26 @@
+\section{Results}
+The RMSEP was 0.41 for PLS.
+We trained on 120 samples and reached $R^2 = 0.9387$.
+Accuracy was 87.7\% on held-out data.
+The first fold had an RMSEP of \foldOneRmsep{}.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.45\textwidth]{figs/fig_0.41.pdf}
+  \hspace{0.45em}\vspace{12pt}
+  \caption{Parity plot; RMSEP \rmsepPls{}.}\label{fig:12}
+\end{figure}
+\begin{equation}
+  y = a x^{12} + b_{41} \tag{12}\label{eq:12}
+\end{equation}
+\begin{table}[htbp]
+  \begin{tabular}{p{0.45\linewidth}rr}
+    Model & RMSEP & $R^2$ \\
+    PLS & \rmsepPls{} & 0.94 \\
+  \end{tabular}
+\end{table}
+\begin{verbatim}
+rmsep = 0.41
+\end{verbatim}
+\begin{tikzpicture}
+  \draw (0,0) -- (0.41,0.45);
+\end{tikzpicture}

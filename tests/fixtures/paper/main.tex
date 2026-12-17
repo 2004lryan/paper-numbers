@@ -1,0 +1,17 @@
+\documentclass[12pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\input{numbers}
+\newcommand{\bestR}{0.94}
+\title{A synthetic study}
+\author{A. Author\thanks{Funded by grant 2020-41.}}
+\date{December 2020}
+\begin{document}
+\maketitle
+\section{Introduction}\label{sec:3.2}
+Smith et al.~(2020) and \citet{lee2020} reported earlier results \citep[p.~41]{smith2020}, see pp.~41--45.
+Our partial least squares model reaches an RMSEP of \rmsepPls{} on the test set.
+As shown in Section~3.2 and Eq.~(12), the error drops; see also Table~12 and \S 3.2.
+% The old value 0.41 sits in a comment and is ignored.
+\input{sections/results}
+\end{document}
