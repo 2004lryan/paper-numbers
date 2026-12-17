@@ -60,7 +60,7 @@ control word, so `\rmsepPls on` would print `0.412on`.
 | `fmt` | A Python format spec, as in an f-string: `".3f"` -> `0.412`, `".1%"` -> `41.2%`, `",d"` -> `12,345`. Without it the number is printed with `str()`. A `%` in the result is written as `\%`. |
 | `source` | The result file the number came from (relative to the current directory). Its SHA-256 is stored so `check` can tell when it changed. |
 | `key` | A path into a JSON `source`: `"metrics.rmsep"`, `"folds.0.rmse"` (list index), or a list such as `["metrics", "rmsep"]`. With a key, `check` re-reads the current value and shows old and new. |
-| `macro` | An explicit macro name, letters only, with or without the backslash. |
+| `macro` | An explicit macro name, letters only, with or without the backslash, not already defined in LaTeX. |
 
 `write(tex="numbers.tex", json_path=None, merge=False)` writes both files; `numbers.json` goes next
 to `numbers.tex` unless `json_path` is given. Source paths are stored relative to `numbers.json`,
@@ -102,9 +102,13 @@ LaTeX macro names can contain letters only, so names are mapped as follows:
 | `n.train` | `\nTrain` |
 
 Two names that map to the same macro (`rmse_pls` and `RMSE.PLS`) raise an error that names both.
-Names whose macro would start with `end` are rejected, because `\newcommand` refuses them. A macro
-that clashes with an existing LaTeX command is reported by LaTeX itself (`\newcommand` fails with
-"Command ... already defined").
+`\newcommand` refuses names that are already defined or that start with `end`, so `record()` and
+`write()` reject those too, for mapped and explicit names alike: `record("max", 0.94)` fails because
+`\max` exists; pass `macro="maxAcc"` instead. The package ships a list of the 3,958 control
+sequences that are defined after `\documentclass{article}` with amsmath, amssymb, graphicx,
+booktabs, xcolor and hyperref (built from TeX Live 2026 by `tools/build_latex_names.py`). Commands
+from other packages you load are not in it; LaTeX still reports those as "Command ... already
+defined".
 
 ## Check the paper
 
@@ -336,7 +340,8 @@ python -m pip install -e ".[test]"
 python -m pytest
 ```
 
-The tests use a synthetic manuscript and result files in `tests/fixtures`.
+The tests use a synthetic manuscript and result files in `tests/fixtures`. To rebuild the list of
+names LaTeX already defines (needs pdflatex and kpsewhich), run `python tools/build_latex_names.py`.
 
 ## License
 

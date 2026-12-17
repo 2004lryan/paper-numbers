@@ -15,12 +15,17 @@ The mapping is:
 Examples: ``rmsep_pls`` -> ``rmsepPls``, ``RMSEP-PLS`` -> ``rmsepPls``, ``r2_test`` -> ``rTwoTest``.
 
 Different names can map to the same macro (``rmse_pls`` and ``RMSE.PLS``); recording both is an
-error. LaTeX's ``\\newcommand`` refuses names that start with ``end``, so those are rejected here.
+error. ``\\newcommand`` refuses names that start with ``end`` and names that are already defined,
+so those are rejected here too: the package ships the list of control sequences defined after
+``\\documentclass{article}`` with amsmath, amssymb, graphicx, booktabs, xcolor and hyperref
+(``data/latex_names.txt``, built by ``tools/build_latex_names.py``).
 """
 
 from __future__ import annotations
 
 import re
+from functools import lru_cache
+from importlib import resources
 
 DIGIT_WORDS = ("Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")
 
@@ -28,6 +33,13 @@ _ALLOWED = re.compile(r"[A-Za-z0-9_\-. ]+")
 _SEPARATORS = re.compile(r"[_\-. ]+")
 _PIECE = re.compile(r"[A-Za-z]+|[0-9]")
 _MACRO = re.compile(r"[A-Za-z]+")
+
+
+@lru_cache(maxsize=1)
+def latex_names() -> frozenset:
+    """Control sequences already defined in a typical LaTeX document (see the module docstring)."""
+    text = resources.files("paper_numbers").joinpath("data/latex_names.txt").read_text(encoding="utf-8")
+    return frozenset(line.strip() for line in text.splitlines() if line.strip() and not line.startswith("#"))
 
 
 def macro_name(name: str) -> str:
@@ -67,5 +79,11 @@ def check_macro(macro: str, name: str = "") -> str:
         raise ValueError(
             f"macro name \\{bare}{what} starts with 'end', which \\newcommand does not allow; "
             "pass a different macro= name"
+        )
+    if bare in latex_names():
+        what = f"{name!r} maps to" if name else "macro name"
+        raise ValueError(
+            f"{what} \\{bare}, which LaTeX already defines (with article, amsmath, amssymb, graphicx, "
+            "booktabs, xcolor and hyperref), so \\newcommand would fail; pass a different macro= name"
         )
     return bare

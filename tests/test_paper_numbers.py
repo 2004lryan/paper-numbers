@@ -74,6 +74,37 @@ def test_explicit_macro_and_validation(tmp_path):
             ns.record("x", 1.0, macro=bad)
 
 
+@pytest.mark.parametrize("name, macro", [("max", "max"), ("big", "big"), ("log", "log"), ("alpha", "alpha")])
+def test_names_that_latex_already_defines_are_rejected(name, macro):
+    ns = NumberSet()
+    with pytest.raises(ValueError, match=r"\\%s, which LaTeX already defines.*macro=" % macro):
+        ns.record(name, 0.5)
+    with pytest.raises(ValueError, match="already defines"):
+        ns.record("other", 0.5, macro=macro)  # the explicit path is checked too
+    assert ns.record(name, 0.5, macro="maxAcc").macro == "maxAcc"
+    assert ns.record("rmsep_pls", 0.412).macro == "rmsepPls"
+
+
+def test_write_rechecks_kept_entries(tmp_path):
+    (tmp_path / "numbers.json").write_text(
+        json.dumps({"format": 1, "numbers": [{"name": "m", "macro": "max", "value": 1, "text": "1"}]}),
+        encoding="utf-8",
+    )
+    ns = NumberSet()
+    ns.record("rmse", 0.4)
+    with pytest.raises(ValueError, match="already defines"):
+        ns.write(tmp_path / "numbers.tex", merge=True)
+
+
+def test_latex_names_list():
+    from paper_numbers.naming import latex_names
+
+    names = latex_names()
+    assert len(names) > 3000
+    assert {"max", "big", "section", "midrule", "href", "textcolor", "Bbbk", "relax"} <= names
+    assert not {"rmsepPls", "accuracy", "nTrain"} & names
+
+
 def test_macro_collision_is_reported():
     ns = NumberSet()
     ns.record("rmse_pls", 0.4)
@@ -122,46 +153,46 @@ def test_record_reads_and_checks_key(tmp_path):
     res = tmp_path / "r.json"
     res.write_text('{"a": {"b": [1.5, 2.25]}}', encoding="utf-8")
     ns = NumberSet()
-    assert ns.record("x", source=res, key="a.b.1").value == 2.25
-    assert ns.record("y", source=res, key=["a", "b", 0], fmt=".2f").text == "1.50"
-    assert ns.record("z", 2.25, source=res, key="a.b.1").value == 2.25
+    assert ns.record("item_b", source=res, key="a.b.1").value == 2.25
+    assert ns.record("item_a", source=res, key=["a", "b", 0], fmt=".2f").text == "1.50"
+    assert ns.record("item_b_again", 2.25, source=res, key="a.b.1").value == 2.25
     with pytest.raises(ValueError, match="differs"):
-        ns.record("w", 2.3, source=res, key="a.b.1")
+        ns.record("item_w", 2.3, source=res, key="a.b.1")
     with pytest.raises(KeyError):
-        ns.record("v", source=res, key="a.c")
+        ns.record("item_v", source=res, key="a.c")
     with pytest.raises(ValueError, match="source"):
-        ns.record("u", key="a.b.0")
+        ns.record("item_u", key="a.b.0")
     with pytest.raises(FileNotFoundError):
-        ns.record("t", 1.0, source=tmp_path / "missing.json")
+        ns.record("item_t", 1.0, source=tmp_path / "missing.json")
     for bad in (True, "0.4", float("nan"), None):
         with pytest.raises(ValueError):
-            ns.record("s", bad)
+            ns.record("item_s", bad)
 
 
 def test_write_merge_and_retired(tmp_path):
     tex = tmp_path / "numbers.tex"
     first = NumberSet()
-    first.record("alpha", 0.123, fmt=".2f")
-    first.record("beta", 4.56)
+    first.record("first", 0.123, fmt=".2f")
+    first.record("second", 4.56)
     first.write(tex)
 
     merged = NumberSet()
-    merged.record("gamma", 7.89)
+    merged.record("third", 7.89)
     merged.write(tex, merge=True)
-    assert sorted(n.name for n in load(tmp_path / "numbers.json")) == ["alpha", "beta", "gamma"]
+    assert sorted(n.name for n in load(tmp_path / "numbers.json")) == ["first", "second", "third"]
 
     replaced = NumberSet()
-    replaced.record("alpha", 0.124, fmt=".2f")
+    replaced.record("first", 0.124, fmt=".2f")
     replaced.write(tex)
     loaded = load(tmp_path / "numbers.json")
-    assert [n.name for n in loaded] == ["alpha"]
-    assert sorted(r["macro"] for r in loaded.retired) == ["beta", "gamma"]
+    assert [n.name for n in loaded] == ["first"]
+    assert sorted(r["macro"] for r in loaded.retired) == ["second", "third"]
 
     again = NumberSet()
-    again.record("alpha", 0.124, fmt=".2f")
-    again.record("beta", 4.57)
+    again.record("first", 0.124, fmt=".2f")
+    again.record("second", 4.57)
     again.write(tex)
-    assert [r["macro"] for r in load(tmp_path / "numbers.json").retired] == ["gamma"]
+    assert [r["macro"] for r in load(tmp_path / "numbers.json").retired] == ["third"]
 
 
 # -- number matching ---------------------------------------------------------
@@ -411,3 +442,14 @@ def test_cli_clean_paper_and_json(tmp_path, monkeypatch, capsys):
     assert data["uses"] == {"\\rmse": ["paper.tex:2"]}
     assert data["counts"] == {"stale": 0, "hand-typed": 0, "undefined": 0, "unused": 0}
     assert data["exit_code"] == 0
+
+
+def test_wheel_ships_latex_names(tmp_path, monkeypatch):
+    import zipfile
+
+    import hatchling.build as hatchling_build
+    monkeypatch.chdir(Path(__file__).resolve().parent.parent)
+    wheel = tmp_path / hatchling_build.build_wheel(str(tmp_path))
+    with zipfile.ZipFile(wheel) as zf:
+        data = zf.read("paper_numbers/data/latex_names.txt").decode("utf-8")
+    assert "\nmax\n" in data and "\nbig\n" in data

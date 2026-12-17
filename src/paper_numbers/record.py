@@ -247,6 +247,8 @@ class NumberSet:
         live = {n.macro for n in current.values()}
         retired_list = sorted((r for m, r in retired.items() if m not in live), key=lambda r: r["macro"])
         numbers = sorted(current.values(), key=lambda n: n.name)
+        for n in numbers:  # entries kept from an older numbers.json are checked again
+            check_macro(n.macro, n.name)
 
         tex_path.parent.mkdir(parents=True, exist_ok=True)
         jpath.parent.mkdir(parents=True, exist_ok=True)
