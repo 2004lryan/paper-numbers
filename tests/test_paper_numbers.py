@@ -453,3 +453,46 @@ def test_wheel_ships_latex_names(tmp_path, monkeypatch):
     with zipfile.ZipFile(wheel) as zf:
         data = zf.read("paper_numbers/data/latex_names.txt").decode("utf-8")
     assert "\nmax\n" in data and "\nbig\n" in data
+
+
+@pytest.mark.parametrize("command", [r"\SI{87.65}{\percent}", r"\qty[round-mode=places]{87.65}{\percent}"])
+def test_unit_command_percent_suggests_whole_command(tmp_path, command):
+    (tmp_path / "paper.tex").write_text(f"Accuracy was {command} overall.\n", encoding="utf-8")
+    ns = NumberSet()
+    ns.record("accuracy", 0.8765, fmt=".2%")
+    ns.write(tmp_path / "numbers.tex")
+    (h,) = run_check([str(tmp_path / "paper.tex")], str(tmp_path / "numbers.json")).hand_typed
+    assert h["text"] == command
+    assert h["matches"][0]["suggestion"].startswith(f'replace "{command}" with \\accuracy{{}}')
+
+
+@pytest.mark.parametrize("where", ["relative", "absolute"])
+def test_numbers_json_found_from_outside_and_under_hidden_dirs(tmp_path, monkeypatch, where):
+    root = tmp_path / ".hidden" / "work"
+    paper = root / "paper"
+    paper.mkdir(parents=True)
+    (paper / "main.tex").write_text("The RMSE is 0.41.\\n", encoding="utf-8")
+    ns = NumberSet()
+    ns.record("rmse", 0.41234, fmt=".3f")
+    ns.write(paper / "numbers.tex")
+    other = root / "scripts"
+    other.mkdir()
+    monkeypatch.chdir(other)
+    target = "../paper" if where == "relative" else str(paper)
+    result = run_check([target])
+    assert Path(result.numbers_file).resolve() == (paper / "numbers.json").resolve()
+    assert len(result.hand_typed) == 1
+    # a numbers.json inside a hidden directory below the searched one is still skipped
+    (paper / ".cache").mkdir()
+    (paper / ".cache" / "numbers.json").write_text("{}", encoding="utf-8")
+    assert Path(run_check([target]).numbers_file).resolve() == (paper / "numbers.json").resolve()
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["middle", "patterns", "hyphenation", "everyhbox", "pagedepth", "lastlinefit", "interactionmode",
+     "showthe", "readline", "synctex", "pdfelapsedtime"],
+)
+def test_engine_primitives_are_rejected(name):
+    with pytest.raises(ValueError, match="already defines"):
+        NumberSet().record(name, 0.5)

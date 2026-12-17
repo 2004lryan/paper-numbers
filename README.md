@@ -21,11 +21,15 @@ text size, image resolution, page limits) use the companion tool
 
 ## Install
 
+Install it into the Python environment that runs your analysis scripts, because they import it:
+
 ```sh
-pipx install paper-numbers     # or: pip install paper-numbers
+pip install paper-numbers
 ```
 
-Python 3.10 or newer.
+Python 3.10 or newer. Where only the `paper-numbers check` command is needed, for example on a CI
+machine, `pipx install paper-numbers` works too; the GitHub Action and the pre-commit hook below
+install it themselves.
 
 ## Record numbers
 
@@ -104,11 +108,12 @@ LaTeX macro names can contain letters only, so names are mapped as follows:
 Two names that map to the same macro (`rmse_pls` and `RMSE.PLS`) raise an error that names both.
 `\newcommand` refuses names that are already defined or that start with `end`, so `record()` and
 `write()` reject those too, for mapped and explicit names alike: `record("max", 0.94)` fails because
-`\max` exists; pass `macro="maxAcc"` instead. The package ships a list of the 3,958 control
-sequences that are defined after `\documentclass{article}` with amsmath, amssymb, graphicx,
-booktabs, xcolor and hyperref (built from TeX Live 2026 by `tools/build_latex_names.py`). Commands
-from other packages you load are not in it; LaTeX still reports those as "Command ... already
-defined".
+`\max` exists; pass `macro="maxAcc"` instead. This uses a bundled list of 4,121 names, built by
+`tools/build_latex_names.py` with TeX Live 2026: candidate names were collected from the files that
+`\documentclass{article}` with amsmath, amssymb, graphicx, booktabs, xcolor and hyperref loads, the
+LaTeX and plain TeX format sources, and the engine primitives named in expl3, and each was kept if
+pdflatex reported it defined in such a document. The list may miss names, and commands from other
+packages you load are not in it; LaTeX still reports those as "Command ... already defined".
 
 ## Check the paper
 
@@ -185,7 +190,7 @@ never compared with a fraction.
 
 ## Complete example
 
-Copy this into a shell (macOS, Linux or WSL) with paper-numbers installed:
+Copy this into a shell (macOS, Linux or WSL) whose `python` has paper-numbers installed with pip:
 
 ```sh
 mkdir demo && cd demo
@@ -209,7 +214,7 @@ cat > paper/main.tex <<'EOF'
 \documentclass{article}
 \input{numbers}
 \begin{document}
-\section{Results}\label{sec:results}
+\section{Results}\label{sec:exp2}
 We trained on \nTrain{} samples, as in Smith et al. (2020).
 The PLS model reached an RMSEP of 0.41 and $R^2 = \rTwoPls{}$.
 \end{document}
@@ -237,7 +242,7 @@ uses:
 summary: 0 stale, 1 hand-typed, 0 undefined, 1 unused; exit 1
 ```
 
-The year 2020 and the label `sec:results` are not reported. Now rerun the experiment, which
+The year 2020 and the 2 in the label `sec:exp2` are not reported. Now rerun the experiment, which
 rewrites the result file:
 
 ```sh
@@ -299,6 +304,10 @@ Replacing `0.41` with `\rmsepPls{}` makes the check pass.
     numbers: paper/numbers.json     # optional
     args: --fail-on stale,hand-typed
 ```
+
+Inputs: `paths` (default `.`), `numbers` (default: found automatically), `args` (extra options)
+and `version`. The action installs paper-numbers from PyPI; without `version` it installs the
+latest release, so `@v0` does not pin the tool. Set `version: 0.1.0` to pin it.
 
 The result files named in `numbers.json` must be committed, or the numbers are reported as stale
 (source file missing).

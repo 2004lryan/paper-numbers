@@ -16,9 +16,11 @@ Examples: ``rmsep_pls`` -> ``rmsepPls``, ``RMSEP-PLS`` -> ``rmsepPls``, ``r2_tes
 
 Different names can map to the same macro (``rmse_pls`` and ``RMSE.PLS``); recording both is an
 error. ``\\newcommand`` refuses names that start with ``end`` and names that are already defined,
-so those are rejected here too: the package ships the list of control sequences defined after
-``\\documentclass{article}`` with amsmath, amssymb, graphicx, booktabs, xcolor and hyperref
-(``data/latex_names.txt``, built by ``tools/build_latex_names.py``).
+so those are rejected here too, using ``data/latex_names.txt``. That list was built by
+``tools/build_latex_names.py``: names collected from the files loaded by ``\\documentclass{article}``
+with amsmath, amssymb, graphicx, booktabs, xcolor and hyperref, from the format sources and from the
+engine primitives named in expl3, kept if pdflatex reported them defined. It may miss names, and
+commands of other packages are not in it.
 """
 
 from __future__ import annotations

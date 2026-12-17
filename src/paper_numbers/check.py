@@ -105,7 +105,11 @@ def find_numbers_file(paths: Sequence[str], given: Optional[str]) -> Path:
     found = []
     for p in paths:
         if Path(p).is_dir():
-            found += [f for f in Path(p).rglob("numbers.json") if not any(x.startswith(".") for x in f.parts[:-1])]
+            found += [
+                f
+                for f in Path(p).rglob("numbers.json")
+                if not any(x.startswith(".") or x in SKIP_DIRS for x in f.relative_to(p).parts[:-1])
+            ]
         elif Path(p).parent.joinpath("numbers.json").is_file():
             found.append(Path(p).parent / "numbers.json")
     found = sorted({f.resolve(): f for f in found}.values())
@@ -171,7 +175,7 @@ def _hand_typed(path: Path, text: str, numbers: list, min_digits: int) -> list:
                     break
         if not candidates:
             continue
-        typed = text[tok.pos : tok.percent_end] if tok.percent else tok.text
+        typed = text[tok.typed_start : tok.percent_end] if tok.percent else tok.text
         out.append({
             "file": display(path),
             "line": line,

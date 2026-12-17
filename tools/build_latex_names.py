@@ -8,9 +8,11 @@ starts with
 
 so that ``record()`` can refuse a macro name that ``\\newcommand`` would reject.
 
-How: compile that preamble once with ``\\listfiles`` to learn which files it loads, collect every
-``\\name`` (letters only) that appears in those files and in the format sources (latex.ltx,
-plain.tex, fontmath.ltx, fonttext.ltx) as candidates, then compile a second document that tests
+How: compile that preamble once with ``\\listfiles`` to learn which files it loads. Candidates are
+every ``\\name`` (letters only) that appears in those files, in the format sources (latex.ltx and
+the other files of the LaTeX base directory, plain.tex, etex.src, the pdfLaTeX ini files) and in
+expl3-code.tex, plus the engine primitives that expl3-code.tex names as ``\\tex_<name>:D`` (also
+``etex_``, ``pdftex_``, ``xetex_``, ``luatex_``, ``utex_``). A second document then tests
 each candidate after ``\\begin{document}`` and keeps those that exist and are not ``\\relax``
 (LaTeX treats ``\\relax`` as undefined). ``\\relax`` itself is added, since ``\\newcommand``
 refuses it as well.
@@ -31,7 +33,11 @@ from pathlib import Path
 PREAMBLE = r"""\documentclass{article}
 \usepackage{amsmath,amssymb,graphicx,booktabs,xcolor,hyperref}
 """
-FORMAT_SOURCES = ["latex.ltx", "plain.tex", "fontmath.ltx", "fonttext.ltx"]
+FORMAT_SOURCES = [
+    "latex.ltx", "plain.tex", "fontmath.ltx", "fonttext.ltx", "hyphen.ltx", "preload.ltx",
+    "etex.src", "pdfetex.ini", "latex.ini", "pdflatex.ini", "expl3-code.tex",
+]
+PRIMITIVE = re.compile(r"\\(?:tex|etex|pdftex|xetex|luatex|utex)_([A-Za-z]+):D")
 OUT = Path(__file__).resolve().parent.parent / "src" / "paper_numbers" / "data" / "latex_names.txt"
 NAME = re.compile(r"\\([A-Za-z]+)")
 
@@ -62,9 +68,14 @@ def main() -> int:
         log = run_pdflatex(work, "files", "\\listfiles\n" + PREAMBLE + "\\begin{document}\nx\n\\end{document}\n")
         names = sorted(set(loaded_files(log)) | set(FORMAT_SOURCES))
         sources = [p for p in (kpsewhich(n) for n in names) if p]
+        base = kpsewhich("latex.ltx")
+        if base:
+            sources += [p for p in sorted(base.parent.iterdir()) if p.suffix in (".ltx", ".def", ".cfg", ".tex")]
+        sources = sorted(set(sources))
         candidates: set = set()
         for path in sources:
-            candidates |= set(NAME.findall(path.read_text(encoding="latin-1")))
+            text = path.read_text(encoding="latin-1")
+            candidates |= set(NAME.findall(text)) | set(PRIMITIVE.findall(text))
         test = [
             PREAMBLE,
             r"\newwrite\PNout \immediate\openout\PNout=defined.txt",

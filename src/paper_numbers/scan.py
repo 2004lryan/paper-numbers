@@ -96,8 +96,9 @@ _LENGTH_AFTER = re.compile(
 )
 _PERCENT_AFTER = re.compile(
     r"(?:\s|~|\\[ ,;:]|\\nobreakspace)*(?:\\%|\\percent(?![A-Za-z]))"
-    r"|\s*\}\s*\{\s*\\percent\s*\}"
+    r"|(?P<unit>\s*\}\s*\{\s*\\percent\s*\})"
 )
+_UNIT_COMMAND_BEFORE = re.compile(r"\\(?:SI|qty)\s*(?:\[[^\]]*\])?\s*\{\s*$")
 _CITE_LIKE = re.compile(r"[A-Za-z]*[Cc]ite[A-Za-z]*")
 _CMD = re.compile(r"\\([A-Za-z]+)(\*?)")
 _IGNORE = re.compile(r"(?<!\\)%.*paper-numbers:\s*ignore")
@@ -264,7 +265,8 @@ class Token:
     decimals: int
     digits: int  # significant digits
     percent: bool
-    percent_end: int  # end of the token including a following \% (when percent)
+    percent_end: int  # end of the typed text including a following \% or {\percent} (when percent)
+    typed_start: int  # start of the typed text: pos, or the \SI / \qty command around a percentage
 
 
 def _significant(num: str) -> int:
@@ -303,6 +305,14 @@ def find_numbers(masked: str) -> Iterator[Token]:
             value = -value
         decimals = len(plain.split(".")[1]) if "." in plain else 0
         pm = _PERCENT_AFTER.match(after)
+        typed_start, typed_end = start, end + (pm.end() if pm else 0)
+        if pm and pm.group("unit"):  # \SI{87.7}{\percent}: the whole command is the typed text
+            window = masked[max(0, start - 200) : start]
+            cm = _UNIT_COMMAND_BEFORE.search(window)
+            if cm:
+                typed_start = start - len(window) + cm.start()
+            else:
+                typed_end = end
         yield Token(
             pos=start,
             text=sign + num,
@@ -310,7 +320,8 @@ def find_numbers(masked: str) -> Iterator[Token]:
             decimals=decimals,
             digits=_significant(num),
             percent=pm is not None,
-            percent_end=end + (pm.end() if pm else 0),
+            percent_end=typed_end,
+            typed_start=typed_start,
         )
 
 
