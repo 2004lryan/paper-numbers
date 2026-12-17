@@ -452,7 +452,8 @@ def test_wheel_ships_latex_names(tmp_path, monkeypatch):
     wheel = tmp_path / hatchling_build.build_wheel(str(tmp_path))
     with zipfile.ZipFile(wheel) as zf:
         data = zf.read("paper_numbers/data/latex_names.txt").decode("utf-8")
-    assert "\nmax\n" in data and "\nbig\n" in data
+    names = set(data.splitlines())
+    assert "max" in names and "big" in names
 
 
 @pytest.mark.parametrize("command", [r"\SI{87.65}{\percent}", r"\qty[round-mode=places]{87.65}{\percent}"])
