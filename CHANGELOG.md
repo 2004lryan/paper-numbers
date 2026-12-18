@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-18)
 
 - First release: `record()` and `write()` produce `numbers.tex` (one `\newcommand` per number, with its source file and SHA-256 in a comment) and `numbers.json`, with a documented mapping from names to macro names and collision checks.
 - Names whose macro LaTeX already defines (`max`, `big`, `log`, ...) are rejected when recorded or written, using a bundled list of control sequences defined with article, amsmath, amssymb, graphicx, booktabs, xcolor and hyperref; `tools/build_latex_names.py` rebuilds it.
