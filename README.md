@@ -173,7 +173,9 @@ A number is also skipped when it is:
 - part of a dotted number such as `3.2.1`;
 - a year: a four-digit integer from 1900 to 2099;
 - after a cross-reference word such as Section, Sec., §, Table, Fig., Eq., Appendix, Theorem,
-  Algorithm, Line, Step, Page, p., pp., Model or Case (`Section~3.2`, `Eq.~(12)`).
+  Algorithm, Line, Step, Page, p., pp., Model or Case (`Section~3.2`, `Eq.~(12)`). Commands
+  that share a name with such a word do not count: numbers after `\item` and in `\section{...}` or
+  `\footnote{...}` are checked.
 
 A typed number matches a recorded value when it is equal to it, or equal to it rounded half-up or
 half-even to the number of decimals typed (recorded 0.41234: `0.41`, `0.412` and `0.4123` match;

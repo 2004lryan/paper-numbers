@@ -82,8 +82,10 @@ REF_WORDS = (
     "exp", "model", "case", "scenario", "version", "ver", "item", "panel", "row", "rows",
     "column", "columns", "col",
 )
+# The word must not be a command name (\item, \footnote, \section), but may follow a \\ line break.
 _REF_BEFORE = re.compile(
-    r"(?:^|[^A-Za-z])(?:(?:%s)\.?|p\.|pp\.|no\.|§|\\S)$" % "|".join(REF_WORDS), re.IGNORECASE
+    r"(?:(?<![A-Za-z\\])|(?<=(?<!\\)\\\\))(?:(?:%s)\.?|p\.|pp\.|no\.|§|\\S)$" % "|".join(REF_WORDS),
+    re.IGNORECASE,
 )
 _TRAILING_GLUE = re.compile(r"(?:\s|~|\(|\{|\\[ ,;:]|\\nobreakspace)+$")
 
@@ -294,7 +296,8 @@ def find_numbers(masked: str) -> Iterator[Token]:
         stripped = before.rstrip(" {")
         if stripped.endswith(("^", "_")):  # exponents, subscripts
             continue
-        if _REF_BEFORE.search(_TRAILING_GLUE.sub("", before)):
+        word_end = start - len(before) + len(_TRAILING_GLUE.sub("", before))
+        if _REF_BEFORE.search(masked, start - len(before), word_end):
             continue
         plain = num.replace(",", "")
         if m.group("sign") is None and "." not in plain and len(plain) == 4 and 1900 <= int(plain) <= 2099:

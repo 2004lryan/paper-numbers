@@ -284,6 +284,29 @@ def test_prose_tables_and_math_are_searched():
     assert tokens(r"$0.41 \pm 0.02$") == ["0.41", "0.02"]
 
 
+@pytest.mark.parametrize(
+    "tex, expected",
+    [
+        ("\\begin{itemize}\n\\item 0.412 is the RMSE\n\\end{itemize}", ["0.412"]),
+        (r"\item[Best] 0.412", ["0.412"]),
+        (r"\item \label{it:best} 0.412", ["0.412"]),
+        (r"\item[%s] 0.412" % ("x" * 53), ["0.412"]),  # \item at the edge of the text looked at
+        (r"\footnote{87.7\% on the test set}", ["87.7"]),
+        (r"\section{0.412 is enough}", ["0.412"]),
+        (r"In Table~\ref{tab:a} 0.412 is the lowest.", ["0.412"]),
+        (r"$\exp(0.412)$", ["0.412"]),
+        (r"first row \\\item 0.412", ["0.412"]),
+    ],
+)
+def test_command_names_are_not_cross_reference_words(tex, expected):
+    assert tokens(tex) == expected
+
+
+@pytest.mark.parametrize("tex", [r"Item 12", r"(Table 3.25)", r"first \\Table 3.25", r"first \\\S 3.25"])
+def test_cross_reference_words_after_punctuation_and_line_breaks(tex):
+    assert tokens(tex) == []
+
+
 def test_manuscript_hand_typed_numbers(project):
     found = hand_typed(project)
     results = "paper/sections/results.tex"
