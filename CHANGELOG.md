@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-31)
 
 - `paper-numbers check` now finds hand-typed numbers that directly follow a command named like a cross-reference word, such as `\item 0.412`, `\footnote{87.7\% ...}`, `\section{0.412 ...}` and `\exp(0.412)`. They were skipped as if they were references like `Section 3.2`, so a manuscript could pass with such numbers in it.
 

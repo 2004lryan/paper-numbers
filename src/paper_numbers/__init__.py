@@ -1,6 +1,6 @@
 """Keep the numbers in a LaTeX paper tied to the result files they came from."""
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 from .check import Result, run_check  # noqa: E402
 from .naming import macro_name  # noqa: E402
